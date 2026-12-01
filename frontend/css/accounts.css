@@ -996,6 +996,9 @@ textarea.nt-in { text-align: start; resize: vertical; }
 
 /* supplier suggestions */
 .sugwrap { display: block; }
+.sugwrap.with-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.sugwrap.with-search input { min-width: 0; }
+.sugwrap .sug-search { min-width: 44px; padding-inline: 10px; }
 .sugbox { position: fixed; z-index: 1000; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: var(--surface); border: 1px solid #B7C9E8; border-radius: 12px; box-shadow: 0 12px 32px rgba(29, 42, 68, .18); }
 .sug { display: grid; gap: 1px; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
 .sug.on, .sug[role="option"]:hover { background: var(--accent-soft); }

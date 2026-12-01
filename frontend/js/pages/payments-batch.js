@@ -47,7 +47,7 @@ const lkNames = function (lookups, kind) { return ((lookups || {})[kind] || []).
 const lkActive = function (lookups, kind) { return ((lookups || {})[kind] || []).filter(function (l) { return l.active; }); };
 const lkItems = function (list) { return list.map(function (l) { return { id: l.id, label: l.name, title: l.name, meta: l.code ? 'رقم ' + l.code : '', search: [l.name, l.code || ''] }; }); };
 
-/* Configuration fields show all options on focus. Supplier fields require a query.
+/* A picker can show all options on focus or wait for a search query.
    The list is rendered outside scrollable form tables. */
 function ComboPicker(props) {
   const [open, setOpen] = useState(false);
@@ -55,10 +55,12 @@ function ComboPicker(props) {
   const [hi, setHi] = useState(-1);
   const [box, setBox] = useState(null);
   const ref = useRef(null);
+  const anchor = useRef(null);
   const popup = useRef(null);
   const listId = React.useId();
   const active = open && !props.disabled;
   const shown = active && !!box;
+  const isSelected = function (it) { return props.selectedId === undefined ? it.label === props.value : it.id === props.selectedId; };
   const matches = React.useMemo(function () {
     if (!active) return [];
     if (!query) return props.items;
@@ -76,7 +78,7 @@ function ComboPicker(props) {
     let frame = 0;
     function position() {
       frame = 0;
-      const bounds = ref.current.getBoundingClientRect();
+      const bounds = anchor.current.getBoundingClientRect();
       const top = viewport ? viewport.offsetTop : 0;
       const left = viewport ? viewport.offsetLeft : 0;
       const right = left + (viewport ? viewport.width : document.documentElement.clientWidth);
@@ -105,7 +107,7 @@ function ComboPicker(props) {
       if (!frame) frame = requestAnimationFrame(position);
     }
     function closeOutside(e) {
-      if (ref.current === e.target || (popup.current && popup.current.contains(e.target))) return;
+      if (anchor.current.contains(e.target) || (popup.current && popup.current.contains(e.target))) return;
       setOpen(false);
     }
     position();
@@ -149,7 +151,9 @@ function ComboPicker(props) {
     if (active || props.disabled) return;
     const value = pbNorm(props.value);
     if (props.searchOnly && !value) return;
-    const selected = !props.searchOnly && value ? props.items.findIndex(function (it) { return pbNorm(it.label) === value; }) : -1;
+    const selected = !props.searchOnly && value ? props.items.findIndex(function (it) {
+      return props.selectedId === undefined ? pbNorm(it.label) === value : isSelected(it);
+    }) : -1;
     setQuery(props.searchOnly ? value : '');
     setHi(props.searchOnly ? 0 : selected === -1 && fromEnd ? props.items.length - 1 : selected);
     setOpen(true);
@@ -181,14 +185,14 @@ function ComboPicker(props) {
   const list = shown ? ReactDOM.createPortal(
     div({ id: listId, ref: popup, className: 'sugbox', role: 'listbox', 'aria-label': props.ariaLabel, style: box },
       matches.length ? matches.map(function (it, i) {
-        const selected = it.label === props.value;
+        const selected = isSelected(it);
         return div({ key: it.id, id: listId + '-' + i, role: 'option', 'aria-selected': selected,
           className: 'sug' + (i === hi ? ' on' : '') + (selected ? ' selected' : ''),
           onMouseDown: function (e) { e.preventDefault(); }, onClick: function () { pick(it); } },
           strong(null, it.title), it.meta ? span({ className: 'sugmeta' }, it.meta) : null);
       }) : div({ className: 'sug none', role: 'status' }, props.items.length ? (props.noMatch || 'لا يوجد ما يطابق بحثك.') : (props.emptyText || 'القائمة فارغة.'))),
     document.body) : null;
-  return span({ className: 'sugwrap' },
+  return span({ ref: anchor, className: 'sugwrap' + (props.searchButton ? ' with-search' : '') },
     input({ id: props.id, ref: ref, type: 'text', role: 'combobox', 'aria-expanded': shown, 'aria-autocomplete': 'list',
       'aria-controls': shown ? listId : undefined, 'aria-activedescendant': shown && matches[hi] ? listId + '-' + hi : undefined,
       autoComplete: 'off', disabled: props.disabled, placeholder: props.placeholder || 'ابحث أو اختر', 'aria-label': props.ariaLabel, value: props.value,
@@ -203,6 +207,11 @@ function ComboPicker(props) {
       onFocus: props.searchOnly ? undefined : function () { openList(false); },
       onClick: props.searchOnly ? undefined : function () { openList(false); },
       onKeyDown: onKey }),
+    props.searchButton ? button({
+      type: 'button', className: 'btn ghost sug-search', title: props.searchButton, 'aria-label': props.searchButton,
+      'aria-expanded': shown, 'aria-controls': shown ? listId : undefined, disabled: props.disabled,
+      onClick: function () { ref.current.focus({ preventScroll: true }); ref.current.select(); openList(false); }
+    }, h(Icon, { name: 'search', size: 18 })) : null,
     list);
 }
 

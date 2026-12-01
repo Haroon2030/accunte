@@ -142,13 +142,19 @@ function NoticeView(props) {
 
 function NoticeForm(props) {
   const blank = { code: '', name: '', qty: '1', price: '', discount: '' };
-  const [supplierId, setSupplierId] = useState('');
+  const [supplier, setSupplier] = useState({ id: null, text: '' });
   const [due, setDue] = useState('');
   const [method, setMethod] = useState(NT_METHODS[0]);
   const [desc, setDesc] = useState('');
   const [items, setItems] = useState([Object.assign({}, blank)]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const pickedS = props.suppliers.find(function (s) { return s.id === supplier.id; });
+  const supplierItems = React.useMemo(function () {
+    return props.suppliers.map(function (s) {
+      return { id: s.id, label: s.name + (s.code ? ' · ' + s.code : ''), title: s.name, meta: s.code, search: [s.name, s.code] };
+    });
+  }, [props.suppliers]);
   const setItem = function (i, k, v) { setItems(function (xs) { return xs.map(function (x, j) { return j === i ? Object.assign({}, x, { [k]: v }) : x; }); }); };
   const gross = function (x) { return (Number(x.qty) || 0) * (Number(x.price) || 0); };
   const sub = items.reduce(function (t, x) { return t + gross(x) - (Number(x.discount) || 0); }, 0);
@@ -157,20 +163,23 @@ function NoticeForm(props) {
   function submit(e) {
     e.preventDefault();
     if (busy) return;
-    if (!supplierId) { setError('اختر المورد.'); return; }
+    if (!pickedS) { setError('اختر المورد من نتائج البحث.'); return; }
     if (items.some(function (x) { return !x.name.trim() || !(Number(x.qty) > 0) || x.price === ''; })) { setError('أكمل بيانات كل بند: الاسم والكمية والسعر.'); return; }
     if (items.some(function (x) { return (Number(x.discount) || 0) > gross(x); })) { setError('الخصم أكبر من قيمة البند.'); return; }
     setBusy(true); setError('');
-    props.onCreate({ supplierId: +supplierId, dueDate: due || null, paymentMethod: method, description: desc, items: items }).then(function () { setBusy(false); }, function (ex) { setBusy(false); setError(ex.message); });
+    props.onCreate({ supplierId: +pickedS.id, dueDate: due || null, paymentMethod: method, description: desc, items: items }).then(function () { setBusy(false); }, function (ex) { setBusy(false); setError(ex.message); });
   }
   const f = function (id, lab, control) { return div({ className: 'field' }, label({ htmlFor: id }, lab), control); };
-  const pickedS = supplierId ? props.suppliers.filter(function (s) { return String(s.id) === supplierId; })[0] : null;
   return section({ className: 'panel formcard nt-form' },
     h3(null, 'إشعار جديد لمورد'),
     form({ onSubmit: submit, noValidate: true },
       div({ className: 'nt-grid2' },
-        f('nt-sup', 'المورد', select({ id: 'nt-sup', value: supplierId, onChange: function (e) { setSupplierId(e.target.value); } },
-          option({ value: '' }, 'اختر المورد…'), props.suppliers.map(function (s) { return option({ key: s.id, value: String(s.id) }, s.name + (s.code ? ' · ' + s.code : '')); }))),
+        f('nt-sup', 'المورد', h(ComboPicker, {
+          id: 'nt-sup', ariaLabel: 'المورد', searchButton: 'بحث عن مورد', placeholder: 'ابحث بالاسم أو الرمز',
+          items: supplierItems, value: supplier.text, selectedId: supplier.id, emptyText: 'لا يوجد موردون متاحون.',
+          onText: function (text) { setSupplier({ id: null, text: text }); },
+          onPick: function (item) { setSupplier({ id: item.id, text: item.label }); setError(''); }
+        })),
         f('nt-due', 'تاريخ الاستحقاق (اختياري)', input({ id: 'nt-due', type: 'date', value: due, onChange: function (e) { setDue(e.target.value); } })),
         f('nt-pm', 'طريقة الدفع', select({ id: 'nt-pm', value: method, onChange: function (e) { setMethod(e.target.value); } }, NT_METHODS.map(function (m) { return option({ key: m, value: m }, m); })))),
       pickedS ? h(SupplierInfo, { s: pickedS }) : null,
