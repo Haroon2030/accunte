@@ -44,8 +44,6 @@ function NoticeSheet(props) {
     if (!ed) return row(ar, en, shown);
     return row(ar, en, input({ className: 'nt-in', 'aria-label': ar.replace(' :', ''), value: ed.d.buyer[key] != null ? ed.d.buyer[key] : fb, onChange: function (e) { ed.setBuyer(key, e.target.value); } }));
   };
-  let qr = '';
-  try { qr = qrSvg(zatcaPayload(s.name, s.vat, new Date(n.issuedAt).toISOString().replace(/\.\d+Z$/, 'Z'), n.total, n.vat), 150); } catch (e) { qr = ''; }
   const totalQty = n.items.reduce(function (t, i) { return t + i.qty; }, 0);
   const field = function (i, k, extra) {
     return input(Object.assign({ className: 'nt-in num', 'aria-label': k + ' ' + (i + 1), value: ed.d.items[i][k], onChange: function (e) { ed.setItem(i, k, e.target.value); } }, extra || {}));
@@ -65,8 +63,7 @@ function NoticeSheet(props) {
             : strong({ className: 'nt-pm' }, n.paymentMethod))),
       div({ className: 'nt-mid' },
         div({ className: 'nt-title' }, strong(null, 'إشعار مدين'), strong(null, 'Debit Note')),
-        div({ className: 'nt-page' }, 'Page', span(null, '1 of 1'))),
-      div({ className: 'nt-qr', dangerouslySetInnerHTML: { __html: qr } })),
+        div({ className: 'nt-page' }, 'Page', span(null, '1 of 1')))),
     div({ className: 'nt-parties' },
       div({ className: 'nt-box' },
         div({ className: 'nt-bh' }, span(null, 'المورد :'), span(null, 'Seller :')),
@@ -136,7 +133,7 @@ function NoticeView(props) {
           button({ key: 'c', type: 'button', className: 'btn ghost sm', onClick: function () { setDraft(null); setError(''); } }, 'إلغاء')]
           : null)),
     error ? div({ className: 'err noprint', role: 'alert' }, error) : null,
-    draft ? div({ className: 'note noprint' }, 'وضع التعديل: غيّر الكمية أو سعر الوحدة أو الخصم أو بيانات العميل مباشرة في الإشعار، وتتحدث المبالغ والضريبة والإجمالي ورمز QR فوراً. اضغط «حفظ التعديلات» لاعتمادها.') : null,
+    draft ? div({ className: 'note noprint' }, 'وضع التعديل: غيّر الكمية أو سعر الوحدة أو الخصم أو بيانات العميل مباشرة في الإشعار، وتتحدث المبالغ والضريبة والإجمالي فوراً. اضغط «حفظ التعديلات» لاعتمادها.') : null,
     h(NoticeSheet, { n: shown, edit: ed }));
 }
 
